@@ -3,6 +3,7 @@
 #
 #   ./build.sh                       build for the host arch
 #   OPENSSH_VER=10.6p2 ./build.sh    pick a version
+#   ARCH=aarch64 ./build.sh          cross-build for ARM64 (needs qemu-user binfmt)
 #
 # Steps: download sources -> verify GPG signatures against pinned fingerprints
 #        -> compile in an Alpine (musl) container -> dist/<name>.tar.gz + .sha256
@@ -19,7 +20,12 @@ XCRYPT_FPR=678CE3FEE430311596DB8C16F52E98007594C21D    # Björn Esser, libxcrypt
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$HERE/src"; DIST="$HERE/dist"
-ARCH="$(uname -m)"
+ARCH="${ARCH:-$(uname -m)}"
+case $ARCH in
+    x86_64|amd64)  ARCH=x86_64;  PLATFORM=linux/amd64 ;;
+    aarch64|arm64) ARCH=aarch64; PLATFORM=linux/arm64 ;;
+    *) echo "unsupported ARCH $ARCH (x86_64 or aarch64)" >&2; exit 1 ;;
+esac
 NAME="openssh-${OPENSSH_VER}-linux-${ARCH}-static"
 
 say() { printf '\033[1;32m==>\033[0m %s\n' "$*"; }
@@ -55,9 +61,9 @@ verify "$SRC/openssh-$OPENSSH_VER.tar.gz"  "$HERE/keys/openssh-release.asc"   "$
 verify "$SRC/libxcrypt-$XCRYPT_VER.tar.xz" "$HERE/keys/libxcrypt-release.asc" "$XCRYPT_FPR"
 
 # ---------------------------------------------------------------- compile
-say "compiling in $ALPINE_IMAGE with $ENGINE (takes ~1-3 min)"
+say "compiling for $ARCH in $ALPINE_IMAGE with $ENGINE (~1-3 min native, longer under qemu)"
 rm -rf "${DIST:?}/$NAME"
-"$ENGINE" run --rm -i --network host \
+"$ENGINE" run --rm -i --network host --platform "$PLATFORM" \
   -v "$SRC:/src:ro" -v "$DIST:/dist" \
   -e VER="$OPENSSH_VER" -e XCRYPT="$XCRYPT_VER" -e OUT="$NAME" \
   -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \

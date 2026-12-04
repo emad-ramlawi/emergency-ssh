@@ -1,0 +1,53 @@
+# Builds x86_64 and aarch64 on native runners (no qemu).
+#   push a tag v*            -> build both + attach tarballs/.sha256 to that release
+#   push to main (build files) or manual run -> build both, keep as workflow artifacts
+name: build
+
+on:
+  push:
+    tags: ["v*"]
+    branches: [main]
+    paths: [build.sh, install.sh, README.md, "keys/**", ".github/workflows/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: build
+        run: ENGINE=docker ./build.sh
+      - uses: actions/upload-artifact@v5
+        with:
+          name: dist-${{ matrix.runner }}
+          path: |
+            dist/*.tar.gz
+            dist/*.tar.gz.sha256
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: dist
+          merge-multiple: true
+      - name: attach to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -l dist
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --generate-notes
+          gh release upload "$TAG" dist/* --clobber

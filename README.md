@@ -1,7 +1,7 @@
 # emergency-ssh: post-quantum-only OpenSSH for any Linux server
 
 A **static OpenSSH 10.6p2** build (no shared-library dependencies, runs on any
-x86_64 Linux) plus an installer that swaps it in for the distro `sshd`, with
+x86_64 or ARM64 Linux) plus an installer that swaps it in for the distro `sshd`, with
 **post-quantum-only** crypto, a test mode, an automatic dead-man revert and a
 one-command rollback.
 
@@ -17,8 +17,8 @@ On the server, logged in as the user you'll SSH in as:
 echo 'ssh-mldsa44-ed25519 AAAA... you@laptop' >> ~/.ssh/authorized_keys
 
 # 2. download + install (doesn't touch the running sshd yet)
-curl -fL https://github.com/emad-ramlawi/emergency-ssh/releases/latest/download/openssh-10.6p2-linux-x86_64-static.tar.gz | tar xz
-sudo ./openssh-10.6p2-linux-x86_64-static/install.sh install
+curl -fL https://github.com/emad-ramlawi/emergency-ssh/releases/latest/download/openssh-10.6p2-linux-$(uname -m)-static.tar.gz | tar xz
+sudo ./openssh-10.6p2-linux-$(uname -m)-static/install.sh install
 
 # 3. switch the system sshd to the PQ one (auto-reverts in 5 min unless confirmed)
 sudo /opt/openssh/install.sh activate
@@ -65,11 +65,12 @@ Your old key keeps working. (If you log in as root, it goes in
 
 ```sh
 # on the server
-curl -fLO https://github.com/emad-ramlawi/emergency-ssh/releases/latest/download/openssh-10.6p2-linux-x86_64-static.tar.gz
-curl -fLO https://github.com/emad-ramlawi/emergency-ssh/releases/latest/download/openssh-10.6p2-linux-x86_64-static.tar.gz.sha256
-sha256sum -c openssh-10.6p2-linux-x86_64-static.tar.gz.sha256
-tar xzf openssh-10.6p2-linux-x86_64-static.tar.gz
-cd openssh-10.6p2-linux-x86_64-static
+A=$(uname -m)        # x86_64 or aarch64
+curl -fLO https://github.com/emad-ramlawi/emergency-ssh/releases/latest/download/openssh-10.6p2-linux-$A-static.tar.gz
+curl -fLO https://github.com/emad-ramlawi/emergency-ssh/releases/latest/download/openssh-10.6p2-linux-$A-static.tar.gz.sha256
+sha256sum -c openssh-10.6p2-linux-$A-static.tar.gz.sha256
+tar xzf openssh-10.6p2-linux-$A-static.tar.gz
+cd openssh-10.6p2-linux-$A-static
 sudo ./install.sh install
 ```
 
@@ -258,13 +259,19 @@ enforcing mode on real RHEL hosts, ARM.
 4. Checks that every binary is static and supports mldsa44, then writes
    `dist/openssh-<ver>-linux-<arch>-static.tar.gz` and a `.sha256`.
 
-Other version: `OPENSSH_VER=10.6p2 ./build.sh`.
+Other version: `OPENSSH_VER=10.6p2 ./build.sh`. ARM64 on an x86 machine:
+`ARCH=aarch64 ./build.sh` (needs qemu-user binfmt, slow).
+
+**Releases are built by GitHub Actions** ([`.github/workflows/release.yml`](.github/workflows/release.yml))
+on native x86_64 and ARM64 runners: push a tag (`git tag v10.6p2-2 && git push --tags`)
+and both tarballs + `.sha256` files get attached to that release.
 
 ---
 
 ## Limitations, read before deploying
 
-- **x86_64 only.** For ARM, run `build.sh` on an ARM machine.
+- **x86_64 and aarch64 (ARM64) only.** The test suite runs on x86_64; the ARM build
+  is checked (static, mldsa44 support) but not run through the distro suite.
 - **Only users in `/etc/passwd` can log in.** The static build has no PAM/NSS, so
   LDAP / SSSD / FreeIPA / AD users can't log in through it.
 - **No PAM**, so no PAM session modules (`pam_limits`, `pam_systemd`, MOTD via PAM,
