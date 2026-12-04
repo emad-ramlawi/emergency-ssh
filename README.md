@@ -284,6 +284,23 @@ and both tarballs + `.sha256` files get attached to that release.
 
 ---
 
+## Staying up to date
+
+The binary has OpenSSH, OpenSSL and libxcrypt built in, so distro updates
+(`apt`/`dnf upgrade`) **don't** patch it. Check now and then:
+
+```sh
+./update-check.sh      # exit 0 = up to date, 1 = update available, 2 = check failed
+```
+
+It compares the versions pinned in `build.sh` (and the OpenSSL inside your
+build/install) with the newest OpenSSH release, Alpine's current OpenSSL and the
+newest libxcrypt, and prints the exact steps if something is newer. It changes
+nothing itself. An OpenSSL-only update needs no file changes: just tag a new
+release so GitHub rebuilds against the new OpenSSL.
+
+---
+
 ## Limitations, read before deploying
 
 - **x86_64 and aarch64 (ARM64) only.** The test suite runs on x86_64; the ARM build
