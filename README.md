@@ -8,6 +8,30 @@ one-command rollback.
 The server accepts **only `id_mldsa44_ed25519` keys** (ML-DSA-44 + Ed25519 hybrid
 signatures) and **only post-quantum key exchange** (ML-KEM / sntrup hybrids).
 
+## Quick start (quick and dirty)
+
+On the server, logged in as the user you'll SSH in as:
+
+```sh
+# 1. add your PQ public key (contents of ~/.ssh/id_mldsa44_ed25519.pub on your client)
+echo 'ssh-mldsa44-ed25519 AAAA... you@laptop' >> ~/.ssh/authorized_keys
+
+# 2. download + install (doesn't touch the running sshd yet)
+curl -fL https://github.com/emad-ramlawi/emergency-ssh/releases/latest/download/openssh-10.6p2-linux-x86_64-static.tar.gz | tar xz
+sudo ./openssh-10.6p2-linux-x86_64-static/install.sh install
+
+# 3. switch the system sshd to the PQ one (auto-reverts in 5 min unless confirmed)
+sudo /opt/openssh/install.sh activate
+
+# 4. from a NEW terminal on your client, check you get in:  ssh user@server
+#    then make it permanent:
+sudo /opt/openssh/install.sh confirm
+```
+
+Locked out? Wait 5 minutes and the old sshd comes back by itself. To undo the
+whole thing later, run `sudo /opt/openssh/install.sh rollback`. The step-by-step
+tutorial below explains each stage and adds a side-port test.
+
 ---
 
 ## Tutorial: switch an existing server to post-quantum SSH
