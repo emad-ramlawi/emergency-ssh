@@ -153,6 +153,7 @@ After `install`, the script lives at `/opt/openssh/install.sh`.
 | Ciphers | `aes256-gcm`, `chacha20-poly1305`, `aes256-ctr` | 256-bit only (Grover halves key strength) |
 | MACs | `hmac-sha2-512-etm`, `hmac-sha2-256-etm` | only used with `aes256-ctr` |
 | Passwords | **disabled** | public key only (`AuthenticationMethods publickey`) |
+| Forwarding | **disabled** | `DisableForwarding yes`: no `-L`/`-R`/`-D`/`-A`/X11 (see below) |
 
 **Why `mldsa44-ed25519`?** Each signature contains an ML-DSA-44 (FIPS 204,
 post-quantum) signature *and* an Ed25519 signature, and both must verify. To forge
@@ -162,6 +163,21 @@ post-quantum signature algorithm OpenSSH has (there's no ML-DSA-65/87 yet).
 The config is `/etc/openssh-pq/sshd_config`. Edit it like any `sshd_config`
 (e.g. `Port`, `AllowUsers`), then check it with `/opt/openssh/sbin/sshd -t` and
 reload with `systemctl reload ssh` / `sshd`.
+
+**Forwarding is off by default.** Shell, `scp`, `sftp` and `rsync` work, but
+port forwarding (`-L`, `-R`, `-D`), jump hosts (`ssh -J` through this server),
+agent forwarding (`-A`) and X11 are refused. With it on, a stolen key would also
+give a tunnel into everything the server can reach. If you need tunnels, change it
+to `DisableForwarding no`, or allow it for one user by adding this at the **end**
+of the file:
+
+```
+Match User alice
+    DisableForwarding no
+```
+
+Upgrading an existing install keeps your `sshd_config` (the new template goes to
+`sshd_config.new`), so add `DisableForwarding yes` yourself if you want it.
 
 ---
 

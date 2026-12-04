@@ -75,7 +75,9 @@ AuthorizedKeysFile .ssh/authorized_keys
 LogLevel VERBOSE
 MaxAuthTries 3
 LoginGraceTime 30
-X11Forwarding no
+# no TCP/agent/X11/unix-socket forwarding (-L -R -D -A); shell, scp, sftp still work.
+# Need tunnels? set to 'no' (or use a 'Match User' block at the end of this file).
+DisableForwarding yes
 Subsystem sftp $PREFIX/libexec/sftp-server
 EOF
 }
