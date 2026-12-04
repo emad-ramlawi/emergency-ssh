@@ -284,7 +284,11 @@ Other version: `OPENSSH_VER=10.6p2 ./build.sh`.
 - Locked out but the 5-minute revert hasn't fired yet: wait.
 - With console access: `sudo /opt/openssh/install.sh rollback`.
 - By hand (systemd):
-  `rm /etc/systemd/system/ssh*.service.d/50-openssh-pq.conf && systemctl daemon-reload && systemctl restart ssh sshd`
+  ```sh
+  rm -f /etc/systemd/system/ssh*.service.d/50-openssh-pq.conf /var/lib/openssh-pq/mode /var/lib/openssh-pq/pending
+  systemctl daemon-reload
+  systemctl restart ssh || systemctl restart sshd
+  ```
 
 ## Licenses
 
