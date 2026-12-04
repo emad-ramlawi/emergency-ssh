@@ -1,0 +1,22 @@
+# build inputs/outputs (downloaded & verified by build.sh, published as release assets)
+/src/
+/dist/
+*.tar.gz
+*.tar.xz
+*.sha256
+*.log
+/tests/logs/
+
+# never commit key material (public signing keys in keys/*.asc are allowed)
+id_*
+*_key
+*_key.pub
+ssh_host_*
+*.pem
+*.p12
+*.key
+authorized_keys
+known_hosts
+.gnupg/
+gnupg/
+.env
